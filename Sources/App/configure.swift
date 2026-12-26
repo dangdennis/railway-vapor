@@ -1,22 +1,22 @@
-import NIOSSL
 import Fluent
 import FluentPostgresDriver
 import Leaf
 import Vapor
 
-// configures your application
-public func configure(_ app: Application) async throws {
-    // uncomment to serve files from /Public folder
-    // app.middleware.use(FileMiddleware(publicDirectory: app.directory.publicDirectory))
+public func configure(_ app: Application, database: SQLPostgresConfiguration? = nil) async throws {
+    if let port = Environment.get("PORT").flatMap(Int.init) {
+        app.http.server.configuration.port = port
+    }
 
-    app.databases.use(DatabaseConfigurationFactory.postgres(configuration: .init(
+    let postgresConfig = database ?? SQLPostgresConfiguration(
         hostname: Environment.get("DATABASE_HOST") ?? "localhost",
         port: Environment.get("DATABASE_PORT").flatMap(Int.init(_:)) ?? SQLPostgresConfiguration.ianaPortNumber,
         username: Environment.get("DATABASE_USERNAME") ?? "vapor_username",
         password: Environment.get("DATABASE_PASSWORD") ?? "vapor_password",
         database: Environment.get("DATABASE_NAME") ?? "vapor_database",
-        tls: .disable)
-    ), as: .psql)
+        tls: .disable
+    )
+    app.databases.use(.postgres(configuration: postgresConfig), as: .psql)
 
     app.migrations.add(CreateTodo())
 
@@ -24,6 +24,5 @@ public func configure(_ app: Application) async throws {
 
     try await app.autoMigrate()
 
-    // register routes
     try routes(app)
 }

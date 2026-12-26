@@ -1,121 +1,59 @@
-# Vapor Swift Web API Template
+# Vapor on Railway
 
-A production-ready Vapor web framework template for Railway deployment. This template includes a complete REST API with database integration, perfect for building modern web applications and APIs.
+A Swift 6.4.4 Todo API built with Vapor 4.122.4, Fluent and PostgreSQL. Leaf renders the home page. The sample routes are public. Add authentication before storing private data.
 
-## ✨ Features
+[![Deploy on Railway](https://railway.com/button.svg)](https://railway.com/deploy/vapor-1?referralCode=mT7-6r)
 
-- **Swift 6.0** with Vapor 4 web framework
-- **Postgres database** with Fluent ORM
-- **Leaf templating** engine for server-side rendering
-- **RESTful API** with Todo CRUD operations
-- **Docker** containerization for consistent deployment
-- **Production-ready** configuration with optimized builds
+## Run locally
 
-## 🚀 One-Click Deploy
+Install Docker with Compose and Swift 6.4.4, then run
 
-Deploy this template to Railway with a single click:
-
-[![Deploy on Railway](https://railway.com/button.svg)](https://railway.com/deploy/JOQEiS?referralCode=mT7-6r)
-
-## 🛠 Local Development
-
-### Prerequisites
-
-- Swift 6.0 or later
-- Docker (optional, for containerized development)
-
-### Setup
-
-1. Clone the repository:
-```bash
-git clone https://github.com/dangdennis/railway-vapor-template
-cd railway
+```sh
+git clone https://github.com/dangdennis/railway-vapor.git
+cd railway-vapor
+docker compose up -d --wait db
+swift run App
 ```
 
-2. Run Postgres via docker compose
-```bash
-docker compose up
-```
+To run both services in Docker, use `docker compose up --build app` instead of the last two commands. Stop the services with `docker compose --profile "*" down`.
 
-2. Build the project:
-```bash
-swift build
-```
+**Upgrading from PostgreSQL 16** — Compose starts PostgreSQL 18 with a fresh `db_data_18` volume. The old `db_data` volume stays separate. To keep existing records, use `pg_dump` on the old database before switching and restore into the new database before starting the app.
 
-3. Run the server:
-```bash
-swift run
-```
+## Try the API
 
-The server will start on `http://localhost:8080`
-
-### API Endpoints
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| GET | `/todos` | Get all todos |
-| POST | `/todos` | Create a new todo |
-| DELETE | `/todos/:id` | Delete a todo by ID |
-
-### Example Usage
-
-```bash
-# Get all todos
-curl http://localhost:8080/todos
-
-# Create a new todo
+```sh
 curl -X POST http://localhost:8080/todos \
-  -H "Content-Type: application/json" \
-  -d '{"title": "Learn Vapor"}'
-
-# Delete a todo
-curl -X DELETE http://localhost:8080/todos/YOUR_TODO_ID
+  -H 'Content-Type: application/json' \
+  -d '{"title":"Learn Vapor"}'
+curl http://localhost:8080/todos
 ```
 
-## 🐳 Docker
+| Method | Path | Action |
+| --- | --- | --- |
+| GET | `/todos` | List todos |
+| POST | `/todos` | Create a todo with a string `title` |
+| DELETE | `/todos/:id` | Delete a todo by UUID |
+| GET | `/` | Render the Leaf home page |
+| GET | `/hello` | Return a plain-text greeting |
 
-Build and run with Docker:
+## Configuration
 
-```bash
-docker build -t vapor-app .
-docker run -p 8080:8080 vapor-app
+The app runs migrations at startup. The Docker image listens on all interfaces using `PORT` (default `8080`). When deploying manually, map the Railway PostgreSQL service variables to the app as follows. The database connection uses a private network without TLS.
+
+| App variable | Local default | Railway PostgreSQL variable |
+| --- | --- | --- |
+| `DATABASE_HOST` | `localhost` | `PGHOST` |
+| `DATABASE_PORT` | `5432` | `PGPORT` |
+| `DATABASE_USERNAME` | `vapor_username` | `PGUSER` |
+| `DATABASE_PASSWORD` | `vapor_password` | `PGPASSWORD` |
+| `DATABASE_NAME` | `vapor_database` | `PGDATABASE` |
+
+## Test
+
+```sh
+docker compose up -d --wait test-db
+swift test --only-use-versions-from-resolved-file
+docker compose stop test-db
 ```
 
-## 🧪 Testing
-
-Run the test suite:
-
-```bash
-swift test
-```
-
-## 📁 Project Structure
-
-```
-Sources/App/
-├── Controllers/     # Route handlers
-├── DTOs/           # Data transfer objects
-├── Models/         # Database models
-├── Migrations/     # Database migrations
-├── configure.swift # App configuration
-├── entrypoint.swift # App entry point
-└── routes.swift    # Route definitions
-```
-
-## 🔧 Configuration
-
-The app is configured for Railway deployment with:
-
-- Environment-based configuration
-- Production-optimized Docker builds
-- Automatic database migrations
-
-## 📚 Learn More
-
-- [Vapor Documentation](https://docs.vapor.codes)
-- [Railway Documentation](https://docs.railway.app)
-- [Swift Package Manager](https://www.swift.org/documentation/package-manager/)
-
-## 📄 License
-
-This template is available as open source under the terms of the [MIT License](LICENSE).
+Tests use a dedicated `vapor_test` database at `127.0.0.1:5433` with username and password `tester`. Only point `TEST_DATABASE_HOST` and `TEST_DATABASE_PORT` at a disposable test instance. The suite reverts migrations after each test.

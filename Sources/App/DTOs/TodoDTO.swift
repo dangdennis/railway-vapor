@@ -1,17 +1,10 @@
-import Fluent
 import Vapor
 
-struct TodoDTO: Content {
+struct TodoDTO: Content, Equatable {
     var id: UUID?
-    var title: String?
-    
+    var title: String
+
     func toModel() -> Todo {
-        let model = Todo()
-        
-        model.id = self.id
-        if let title = self.title {
-            model.title = title
-        }
-        return model
+        Todo(id: id, title: title)
     }
 }

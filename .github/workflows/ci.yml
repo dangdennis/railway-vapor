@@ -1,0 +1,31 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    container: swift:6.4.4-noble
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_USER: tester
+          POSTGRES_PASSWORD: tester
+          POSTGRES_DB: vapor_test
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U tester -d vapor_test"
+          --health-interval 2s --health-timeout 5s --health-retries 15
+    steps:
+      - uses: actions/checkout@v7
+      - run: swift test --only-use-versions-from-resolved-file
+        env:
+          TEST_DATABASE_HOST: postgres
+          TEST_DATABASE_PORT: 5432
